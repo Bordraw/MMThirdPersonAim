@@ -1,11 +1,11 @@
+// Code adapted from https://github.com/LT-Schmiddy/mm-move-while-aiming-mod/blob/main/src/fire_with_r.c
+// Thanks to LT_Schmiddy for sharing under CC0 license
+
 #include "modding.h"
 #include "recomputils.h"
 #include "recompconfig.h"
-
 #include "global.h"
 #include "functions.h"
-
-// Code adapted from https://github.com/LT-Schmiddy/mm-move-while-aiming-mod/blob/main/src/fire_with_r.c
 
 #define PLAYER_STATE1_SHIELDING PLAYER_STATE1_400000
 #define ITEM_IS_BOW(item) ((item == ITEM_BOW) || ((item >= ITEM_BOW_FIRE) && (item <= ITEM_BOW_LIGHT)))
