@@ -40,26 +40,16 @@ RECOMP_HOOK("func_8084FD7C") void skip_epona_aim_delay(PlayState* play, Player* 
 RECOMP_PATCH s32 EnHorse_PlayerCanMove(EnHorse* this, PlayState* play) {
     Player* player = GET_PLAYER(play);
 
-    if (recomp_get_analog_cam_enabled()) {
-        // Left stick controls movement when dual analog enabled
-        if (
-            (((this->stateFlags & ENHORSE_FLAG_19) || (this->stateFlags & ENHORSE_FLAG_29)) && !this->inRace) 
-            || (player->actor.flags & ACTOR_FLAG_TALK) 
-            || (CutsceneManager_GetCurrentCsId() != CS_ID_NONE)
-        ) {
-            return false;
-        }
-    } else {
-        // Use normal behavior when dual analog is disabled
-        if ((player->stateFlags1 & PLAYER_STATE1_1) || (func_800B7128(GET_PLAYER(play)) == true) ||
-            (player->stateFlags1 & PLAYER_STATE1_100000) ||
-            (((this->stateFlags & ENHORSE_FLAG_19) || (this->stateFlags & ENHORSE_FLAG_29)) && !this->inRace) ||
-            (this->action == ENHORSE_ACTION_HBA) || (player->actor.flags & ACTOR_FLAG_TALK) ||
-            (play->csCtx.state != CS_STATE_IDLE) || (CutsceneManager_GetCurrentCsId() != CS_ID_NONE) ||
-            (player->stateFlags1 & PLAYER_STATE1_20) || (player->csAction != PLAYER_CSACTION_NONE)
-        ) {
-            return false;
-        }
+    // Allow steering while aiming if dual analog is enabled
+    bool aimBlocksMovement = !recomp_get_analog_cam_enabled() &&
+        (func_800B7128(player) || (player->stateFlags1 & PLAYER_STATE1_100000));
+
+    if (aimBlocksMovement || (player->stateFlags1 & (PLAYER_STATE1_1 | PLAYER_STATE1_20)) ||
+        (((this->stateFlags & ENHORSE_FLAG_19) || (this->stateFlags & ENHORSE_FLAG_29)) && !this->inRace) ||
+        (this->action == ENHORSE_ACTION_HBA) || (player->actor.flags & ACTOR_FLAG_TALK) ||
+        (play->csCtx.state != CS_STATE_IDLE) || (CutsceneManager_GetCurrentCsId() != CS_ID_NONE) ||
+        (player->csAction != PLAYER_CSACTION_NONE)) {
+        return false;
     }
 
     return true;
