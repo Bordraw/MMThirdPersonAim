@@ -29,6 +29,14 @@ void aim_with_right_stick_on_epona(PlayState* play, Player* this, bool in_free_l
     }
 }
 
+// The game waits 12 frames before aiming to cover the first person zoom, which shows as a snap in third person
+// This function skips that delay for a smoother animation
+RECOMP_HOOK("func_8084FD7C") void skip_epona_aim_delay(PlayState* play, Player* this, Actor* actor) {
+    if (this->unk_AA5 == PLAYER_UNKAA5_3) {
+        this->unk_B86[0] = 0;
+    }
+}
+
 RECOMP_PATCH s32 EnHorse_PlayerCanMove(EnHorse* this, PlayState* play) {
     Player* player = GET_PLAYER(play);
 
