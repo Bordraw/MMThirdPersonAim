@@ -87,3 +87,15 @@ On - Pressing R while aiming the hookshot will fire it.
 type = "Enum"
 options = ["Off", "On"]
 default = "On"
+
+[[manifest.config_options]]
+id = "first_person_minigames"
+name = "First-Person Minigames"
+description = """
+Keep bow minigames (such as the shooting gallery or Cremia's milk run) in first person.
+Off - Minigames use third person aiming.
+On - Minigames use first person aiming.
+"""
+type = "Enum"
+options = ["Off", "On"]
+default = "Off"
