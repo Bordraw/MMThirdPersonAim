@@ -114,66 +114,75 @@ void right_stick_aim(Player* this) {
     
 extern bool func_800B7128(Player* player);
 extern bool func_8082EF20(Player* this);
-extern s32 func_8083E404(Player* this, f32 arg1, s16 arg2);
-extern void func_8083C6E8(Player* this, PlayState* play);
+extern s32 func_8083E514(Player* this, f32* arg2, s16* arg3, PlayState* play);
 
-extern Input* sPlayerControlInput;
+// State captured on entry to func_8083E514, so vanilla's aiming changes can be undone on return
+static Player* sAimPlayer;
+static f32* sAimSpeed;
+static s16* sAimYaw;
+static f32 sSavedSpeed;
+static s16 sSavedYaw;
+static s16 sSavedPitch;
+static u8 sSavedRotFlags;
 
-RECOMP_PATCH s32 func_8083E514(Player* this, f32* arg2, s16* arg3, PlayState* play) {
-    s16 temp_v1 = *arg3 - this->parallelYaw;
-    u16 var_a2 = ABS_ALT(temp_v1);
+RECOMP_HOOK("func_8083E514") void pre_func_8083E514(Player* this, f32* arg2, s16* arg3, PlayState* play) {
+    sAimPlayer = NULL;
 
     if ((func_800B7128(this) || func_8082EF20(this)) && (this->focusActor == NULL)) {
-        s32 inverted_x, inverted_y;
-        recomp_get_inverted_axes(&inverted_x, &inverted_y);
-
-        if (recomp_get_analog_cam_enabled()) {
-            // --- DUAL-STICK MODE: Right stick aims, left stick moves ---
-            right_stick_aim(this);
-
-            // Deku bubble and Zora boomerangs are aimed with the left
-            // stick by default, but the user can change this in the settings
-            if (!is_bow_or_hookshot_aim(this) &&
-                !should_allow_deku(this) &&
-                !should_allow_zora(this)) {
-                left_stick_aim(this, arg2, arg3);
-            }
-
-            // Otherwise, leave *arg2 and *arg3 intact so the left stick moves freely
-        } else {
-            // --- SINGLE-STICK FALLBACK: Use left stick to aim, no movement ---
-            left_stick_aim(this, arg2, arg3);
-        }
-
-        // We only pivot head for deku link since he aims with his face, not his arm
-        if (this->transformation == PLAYER_FORM_DEKU) {
-            this->headLimbRot.x  = this->actor.focus.rot.x;
-            this->upperLimbRot.x = 0;
-            this->headLimbRot.y  = 0;
-            this->upperLimbRot.y = 0;
-            this->unk_AA6_rotFlags |= UNKAA6_ROT_FOCUS_X | UNKAA6_ROT_HEAD_X;
-        } else {
-            this->headLimbRot.x  = 0;
-            this->upperLimbRot.x = this->actor.focus.rot.x;
-            this->upperLimbRot.y = 0;
-            this->headLimbRot.y  = 0;
-            this->unk_AA6_rotFlags |= UNKAA6_ROT_FOCUS_X | UNKAA6_ROT_UPPER_X;
-        }
-    } else {
-        if (this->focusActor != NULL) {
-            return func_8083E404(this, *arg2, *arg3);
-        }
-
-        func_8083C6E8(this, play);
-        if ((*arg2 != 0.0f) && (var_a2 < 0x1770)) {
-            return 1;
-        }
-
-        if ((Math_SinS(0x4000 - (var_a2 >> 1)) * 200.0f) < *arg2) {
-            return -1;
-        }
+        sAimPlayer = this;
+        sAimSpeed = arg2;
+        sAimYaw = arg3;
+        sSavedSpeed = *arg2;
+        sSavedYaw = *arg3;
+        sSavedPitch = this->actor.focus.rot.x;
+        sSavedRotFlags = this->unk_AA6_rotFlags;
     }
-    return 0;
+}
+
+RECOMP_HOOK_RETURN("func_8083E514") void post_func_8083E514(void) {
+    Player* this = sAimPlayer;
+
+    if (this == NULL) {
+        return;
+    }
+
+    *sAimSpeed = sSavedSpeed;
+    *sAimYaw = sSavedYaw;
+    this->actor.focus.rot.x = sSavedPitch;
+    this->unk_AA6_rotFlags = sSavedRotFlags;
+
+    if (recomp_get_analog_cam_enabled()) {
+        // --- DUAL-STICK MODE: Right stick aims, left stick moves ---
+        right_stick_aim(this);
+
+        // Deku bubble and Zora boomerangs are aimed with the left
+        // stick by default, but the user can change this in the settings
+        if (!is_bow_or_hookshot_aim(this) &&
+            !should_allow_deku(this) &&
+            !should_allow_zora(this)) {
+            left_stick_aim(this, sAimSpeed, sAimYaw);
+        }
+
+        // Otherwise, leave speed and yaw intact so the left stick moves freely
+    } else {
+        // --- SINGLE-STICK FALLBACK: Use left stick to aim, no movement ---
+        left_stick_aim(this, sAimSpeed, sAimYaw);
+    }
+
+    // We only pivot head for deku link since he aims with his face, not his arm
+    if (this->transformation == PLAYER_FORM_DEKU) {
+        this->headLimbRot.x  = this->actor.focus.rot.x;
+        this->upperLimbRot.x = 0;
+        this->headLimbRot.y  = 0;
+        this->upperLimbRot.y = 0;
+        this->unk_AA6_rotFlags |= UNKAA6_ROT_FOCUS_X | UNKAA6_ROT_HEAD_X;
+    } else {
+        this->headLimbRot.x  = 0;
+        this->upperLimbRot.x = this->actor.focus.rot.x;
+        this->upperLimbRot.y = 0;
+        this->headLimbRot.y  = 0;
+        this->unk_AA6_rotFlags |= UNKAA6_ROT_FOCUS_X | UNKAA6_ROT_UPPER_X;
+    }
 }
 
 extern s32 Player_CalcSpeedAndYawFromControlStick(PlayState* play, Player* this, f32* outSpeedTarget, s16* outYawTarget,
