@@ -9,6 +9,16 @@ RECOMP_IMPORT("*", bool recomp_get_analog_cam_enabled(void));
 RECOMP_IMPORT("*", bool recomp_get_inverted_axes(s32* x, s32* y));
 
 typedef enum {
+    BOW_OFF = 0,
+    BOW_ON = 1,
+} BowMoveWhileAimingBehavior;
+
+typedef enum {
+    HOOKSHOT_OFF = 0,
+    HOOKSHOT_ON = 1,
+} HookshotMoveWhileAimingBehavior;
+
+typedef enum {
     DEKU_OFF = 0,
     DEKU_ON = 1,
 } DekuMoveWhileAimingBehavior;
@@ -18,21 +28,30 @@ typedef enum {
     ZORA_ON = 1,
 } ZoraMoveWhileAimingBehavior;
 
-static bool is_bow_or_hookshot_aim(Player* this) {
-    return (this->heldItemAction == PLAYER_IA_BOW) ||
-           (this->heldItemAction == PLAYER_IA_BOW_FIRE) ||
-           (this->heldItemAction == PLAYER_IA_BOW_ICE) ||
-           (this->heldItemAction == PLAYER_IA_BOW_LIGHT) ||
-           (this->heldItemAction == PLAYER_IA_HOOKSHOT);
+static bool should_allow_bow_move(Player* this) {
+    BowMoveWhileAimingBehavior can_move = 
+        recomp_get_config_u32("bow-move-while-aiming");
+    return can_move == BOW_ON && (
+        (this->heldItemAction == PLAYER_IA_BOW) ||
+        (this->heldItemAction == PLAYER_IA_BOW_FIRE) ||
+        (this->heldItemAction == PLAYER_IA_BOW_ICE) ||
+        (this->heldItemAction == PLAYER_IA_BOW_LIGHT)
+    );
 }
 
-static bool should_allow_deku(Player* this) {
+static bool should_allow_hookshot_move(Player* this) {
+    HookshotMoveWhileAimingBehavior can_move = 
+        recomp_get_config_u32("hookshot-move-while-aiming");
+    return can_move == HOOKSHOT_ON && (this->heldItemAction == PLAYER_IA_HOOKSHOT);
+}
+
+static bool should_allow_deku_move(Player* this) {
     DekuMoveWhileAimingBehavior can_move = 
         recomp_get_config_u32("deku-move-while-aiming");
     return can_move == DEKU_ON && (this->transformation == PLAYER_FORM_DEKU);
 }
 
-static bool should_allow_zora(Player* this) {
+static bool should_allow_zora_move(Player* this) {
     ZoraMoveWhileAimingBehavior can_move = 
         recomp_get_config_u32("zora-move-while-aiming");
     return can_move == ZORA_ON && (this->transformation == PLAYER_FORM_ZORA);
@@ -128,6 +147,7 @@ static u8 sSavedRotFlags;
 RECOMP_HOOK("func_8083E514") void pre_func_8083E514(Player* this, f32* arg2, s16* arg3, PlayState* play) {
     sAimPlayer = NULL;
 
+    // Store relevant state for restoring in return hook
     if ((func_800B7128(this) || func_8082EF20(this)) && (this->focusActor == NULL)) {
         sAimPlayer = this;
         sAimSpeed = arg2;
@@ -155,11 +175,13 @@ RECOMP_HOOK_RETURN("func_8083E514") void post_func_8083E514(void) {
         // --- DUAL-STICK MODE: Right stick aims, left stick moves ---
         right_stick_aim(this);
 
-        // Deku bubble and Zora boomerangs are aimed with the left
-        // stick by default, but the user can change this in the settings
-        if (!is_bow_or_hookshot_aim(this) &&
-            !should_allow_deku(this) &&
-            !should_allow_zora(this)) {
+        // Disable left stick movement for any modes that are disabled in settings
+        if (!(
+            should_allow_bow_move(this) ||
+            should_allow_hookshot_move(this) ||
+            should_allow_deku_move(this) ||
+            should_allow_zora_move(this)
+        )) {
             left_stick_aim(this, sAimSpeed, sAimYaw);
         }
 

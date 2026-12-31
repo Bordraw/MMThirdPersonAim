@@ -65,6 +65,34 @@ data_reference_syms_files = [ "Zelda64RecompSyms/mm.us.rev1.datasyms.toml", "Zel
 additional_files = [ "thumb.png" ]
 
 [[manifest.config_options]]
+id = "bow-move-while-aiming"
+name = "Move while aiming the bow"
+description = """
+Lets you move while aiming the bow on foot or on Epona.
+(Only works if Analog Camera is enabled in general settings)
+
+Off - Feature Disabled
+On - Moving while aiming the bow is enabled.
+"""
+type = "Enum"
+options = ["Off", "On"]
+default = "On"
+
+[[manifest.config_options]]
+id = "hookshot-move-while-aiming"
+name = "Move while aiming the hookshot"
+description = """
+Lets you move while aiming the hookshot.
+(Only works if Analog Camera is enabled in general settings)
+
+Off - Feature Disabled
+On - Moving while aiming the hookshot is enabled.
+"""
+type = "Enum"
+options = ["Off", "On"]
+default = "On"
+
+[[manifest.config_options]]
 id = "fire-bow-with-r"
 name = "Fire the Bow with R"
 description = """
