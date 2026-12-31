@@ -68,7 +68,9 @@ additional_files = [ ]
 id = "fire-bow-with-r"
 name = "Fire the Bow with R"
 description = """
-Fire the bow with the R button while aiming.
+Fire the bow with the R button while aiming. 
+Also allows you to draw the bow on Epona by pressing R.
+
 Off - Feature Disabled
 On - Pressing R while aiming the bow will fire it.
 """
@@ -81,6 +83,7 @@ id = "fire-hookshot-with-r"
 name = "Fire the Hookshot with R"
 description = """
 Fire the hookshot with the R button while aiming.
+
 Off - Feature Disabled
 On - Pressing R while aiming the hookshot will fire it.
 """
@@ -93,8 +96,37 @@ id = "first_person_minigames"
 name = "First-Person Minigames"
 description = """
 Keep bow minigames (such as the shooting gallery or Cremia's milk run) in first person.
+
 Off - Minigames use third person aiming.
 On - Minigames use first person aiming.
+"""
+type = "Enum"
+options = ["Off", "On"]
+default = "Off"
+
+[[manifest.config_options]]
+id = "deku-move-while-aiming"
+name = "Move while aiming Deku Bubble"
+description = """
+Allow dual stick controls while aiming Deku bubble.
+(Recommended to map B to a trigger)
+
+Off - Deku bubble uses either stick for aiming.
+On - Deku bubble uses left stick for movement and right stick for aiming.
+"""
+type = "Enum"
+options = ["Off", "On"]
+default = "Off"
+
+[[manifest.config_options]]
+id = "zora-move-while-aiming"
+name = "Move while aiming Zora boomerangs"
+description = """
+Allow dual stick controls while aiming Zora boomerangs.
+(Recommended to map B to a trigger)
+
+Off - Zora boomerangs use either stick for aiming.
+On - Zora boomerangs use left stick for movement and right stick for aiming.
 """
 type = "Enum"
 options = ["Off", "On"]

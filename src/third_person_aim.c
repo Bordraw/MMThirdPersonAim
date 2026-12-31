@@ -8,12 +8,34 @@ RECOMP_IMPORT("*", void recomp_get_camera_inputs(float* x, float* y));
 RECOMP_IMPORT("*", bool recomp_get_analog_cam_enabled(void));
 RECOMP_IMPORT("*", bool recomp_get_inverted_axes(s32* x, s32* y));
 
+typedef enum {
+    DEKU_OFF = 0,
+    DEKU_ON = 1,
+} DekuMoveWhileAimingBehavior;
+
+typedef enum {
+    ZORA_OFF = 0,
+    ZORA_ON = 1,
+} ZoraMoveWhileAimingBehavior;
+
 static bool is_bow_or_hookshot_aim(Player* this) {
     return (this->heldItemAction == PLAYER_IA_BOW) ||
            (this->heldItemAction == PLAYER_IA_BOW_FIRE) ||
            (this->heldItemAction == PLAYER_IA_BOW_ICE) ||
            (this->heldItemAction == PLAYER_IA_BOW_LIGHT) ||
            (this->heldItemAction == PLAYER_IA_HOOKSHOT);
+}
+
+static bool should_allow_deku(Player* this) {
+    DekuMoveWhileAimingBehavior can_move = 
+        recomp_get_config_u32("deku-move-while-aiming");
+    return can_move == DEKU_ON && (this->transformation == PLAYER_FORM_DEKU);
+}
+
+static bool should_allow_zora(Player* this) {
+    ZoraMoveWhileAimingBehavior can_move = 
+        recomp_get_config_u32("zora-move-while-aiming");
+    return can_move == ZORA_ON && (this->transformation == PLAYER_FORM_ZORA);
 }
 
 extern Input* sPlayerControlInput;
@@ -109,10 +131,11 @@ RECOMP_PATCH s32 func_8083E514(Player* this, f32* arg2, s16* arg3, PlayState* pl
             // --- DUAL-STICK MODE: Right stick aims, left stick moves ---
             right_stick_aim(this);
 
-            // Use left stick for aim as well when in zora or deku form
-            // since you have to hold B to use their abilities, so twin
-            // stick controls don't work unless B is mapped to a trigger
-            if (!is_bow_or_hookshot_aim(this)) {
+            // Deku bubble and Zora boomerangs are aimed with the left
+            // stick by default, but the user can change this in the settings
+            if (!is_bow_or_hookshot_aim(this) &&
+                !should_allow_deku(this) &&
+                !should_allow_zora(this)) {
                 left_stick_aim(this, arg2, arg3);
             }
 
