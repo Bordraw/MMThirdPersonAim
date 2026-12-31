@@ -1,11 +1,6 @@
-# Majora's Mask: Recompiled Mod Template
+# Third Person Aiming
 
-This is an example mod for Majora's Mask: Recompiled that can be used as a template for creating mods. It has a basic build system, headers, sample code, and a mod config toml.
-
-Example code for using the recompui API to build ingame UI can be found in the `ui-example` branch.
-
-### Writing mods
-See [this document](https://hackmd.io/fMDiGEJ9TBSjomuZZOgzNg) for an explanation of the modding framework, including how to write function patches and perform interop between different mods.
+This mod allows you to use a third person aiming camera in the Majora's Mask recomp. This changes the bow, hookshot and deku bubble to a third person perspective and adds options for twin stick movement controls while aiming as well (with R used to fire when your thumbs are occupied).
 
 ### Tools
 You'll need to install `clang` and `make` to build this template.
