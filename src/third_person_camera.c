@@ -17,9 +17,6 @@ void Player_Action_81(Player* this, PlayState* play); // Shooting Gallery, Cremi
 bool should_be_first_person(PlayState* play, Player* this) {
     MinigameBehavior firstPersonMinigames = recomp_get_config_u32("first_person_minigames");
 
-    recomp_printf("should_be_first_person: action_81=%p firstPersonMinigames=%d\n", 
-        this->actionFunc == Player_Action_81, firstPersonMinigames);
-
     // For Bow Mini-Games we have the option to be in first person
     return this->actionFunc == Player_Action_81 && firstPersonMinigames == ON;
 }
