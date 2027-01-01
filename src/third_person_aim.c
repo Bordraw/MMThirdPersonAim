@@ -101,6 +101,7 @@ static s16 sSavedYaw;
 static s16 sSavedPitch;
 static u8 sSavedRotFlags;
 
+// Store relevant state before calling func_8083E514 so it can be restored afterwards
 RECOMP_HOOK("func_8083E514") void pre_func_8083E514(Player* this, f32* arg2, s16* arg3, PlayState* play) {
     sAimPlayer = NULL;
 
@@ -117,6 +118,7 @@ RECOMP_HOOK("func_8083E514") void pre_func_8083E514(Player* this, f32* arg2, s16
     }
 }
 
+// Override func_8083E514 with desired move and aiming behavior for third-person aiming
 RECOMP_HOOK_RETURN("func_8083E514") void post_func_8083E514(void) {
     Player* this = sAimPlayer;
 
@@ -167,7 +169,7 @@ extern s32 Player_CalcSpeedAndYawFromControlStick(PlayState* play, Player* this,
 s32 Spoofed_GetMovementSpeedAndYaw(Player* this, f32* outSpeedTarget, s16* outYawTarget, f32 speedMode,
                                   PlayState* play) {
     u8 savedUnk = this->unk_AA5;
-    // Allows the speed to be calculated
+    // Prevents CalcSpeedAndYawFromControlStick from returning early due to aiming mode
     this->unk_AA5 = PLAYER_UNKAA5_0;
     if (!Player_CalcSpeedAndYawFromControlStick(play, this, outSpeedTarget, outYawTarget, speedMode)) {
         *outYawTarget = this->parallelYaw;
