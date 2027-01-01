@@ -4,9 +4,7 @@
 #include "recompconfig.h"
 #include "z64player.h"
 
-RECOMP_IMPORT("*", void recomp_get_camera_inputs(float* x, float* y));
 RECOMP_IMPORT("*", bool recomp_get_analog_cam_enabled(void));
-RECOMP_IMPORT("*", bool recomp_get_inverted_axes(s32* x, s32* y));
 
 typedef enum {
     BOW_OFF = 0,
@@ -59,84 +57,43 @@ static bool should_allow_zora_move(Player* this) {
 
 extern Input* sPlayerControlInput;
 
-void left_stick_aim(Player* this, f32* arg2, s16* arg3) {
-    s32 inverted_x, inverted_y;
-    recomp_get_inverted_axes(&inverted_x, &inverted_y);
+// Mirrors the enum in the recomp's patches/input.h
+typedef enum {
+    RECOMP_AIMING_OVERRIDE_OFF = 0,
+    RECOMP_AIMING_OVERRIDE_DISABLE_LEFT_STICK = 1,
+} RecompAimingOverideMode;
 
-    const f32 turnSpeed  = 12.0f; // N64 sPlayerControlInput->rel.stick range is roughly -60 to +60
-    const f32 pitchSpeed = 12.0f;
+extern s32 func_80847190(PlayState* play, Player* this, s32 arg2);
 
-    if (inverted_x) {
-        this->actor.shape.rot.y += (s16)(sPlayerControlInput->rel.stick_x * turnSpeed);
-    } else {
-        this->actor.shape.rot.y -= (s16)(sPlayerControlInput->rel.stick_x * turnSpeed);
+static bool sDisableLeftStickAim;
+
+RECOMP_CALLBACK("*", recomp_before_first_person_aiming_update_event)
+void before_first_person_aiming(PlayState* play, Player* this, bool in_free_look, RecompAimingOverideMode* mode) {
+    if (sDisableLeftStickAim) {
+        *mode = RECOMP_AIMING_OVERRIDE_DISABLE_LEFT_STICK;
     }
-    this->actor.world.rot.y  = this->actor.shape.rot.y;
-    this->actor.focus.rot.y  = this->actor.shape.rot.y;
-    this->parallelYaw        = this->actor.shape.rot.y;
-
-    *arg2 = 0.0f;
-    *arg3 = this->actor.shape.rot.y;
-
-    s32 nextPitch;
-    if (inverted_y) {
-        nextPitch = this->actor.focus.rot.x + (s16)(sPlayerControlInput->rel.stick_y * pitchSpeed);
-    } else {
-        nextPitch = this->actor.focus.rot.x - (s16)(sPlayerControlInput->rel.stick_y * pitchSpeed);
-    }
-    if (nextPitch > 0x3500) {
-        nextPitch = 0x3500;
-    } else if (nextPitch < -0x3500) {
-        nextPitch = -0x3500;
-    }
-    this->actor.focus.rot.x = (s16)nextPitch;
 }
 
-void right_stick_aim(Player* this) {
-    s32 inverted_x, inverted_y;
-    recomp_get_inverted_axes(&inverted_x, &inverted_y);
+// Aims through func_80847190 to keep the recomp's mouse and gyro support, then turns Link to match
+static void aim_and_turn(Player* this, PlayState* play, bool disableLeftStick) {
+    this->actor.focus.rot.y = this->actor.shape.rot.y;
 
-    f32 rightStickX = 0.0f;
-    f32 rightStickY = 0.0f;
+    sDisableLeftStickAim = disableLeftStick;
+    func_80847190(play, this, 0);
+    sDisableLeftStickAim = false;
 
-    // Check if the look stick / dual-analog camera input is enabled in recomp settings
-    recomp_get_camera_inputs(&rightStickX, &rightStickY);
-
-    const f32 turnSpeed  = 600.0f; // recomp_get_camera_inputs is usually normalized (-1.0 to 1.0)
-    const f32 pitchSpeed = 600.0f;
-
-    // Rotate body yaw freely with right stick X
-    if (inverted_x) {
-        this->actor.shape.rot.y += (s16)(rightStickX * turnSpeed);
-    } else {
-        this->actor.shape.rot.y -= (s16)(rightStickX * turnSpeed);
-    }
-    
-    this->actor.world.rot.y  = this->actor.shape.rot.y;
-    this->actor.focus.rot.y  = this->actor.shape.rot.y;
-    this->parallelYaw        = this->actor.shape.rot.y;
-
-    // Accumulate pitch with right stick Y and clamp
-    s32 nextPitch;
-    if (inverted_y) {
-        nextPitch = this->actor.focus.rot.x - (s16)(rightStickY * pitchSpeed);
-    } else {
-        nextPitch = this->actor.focus.rot.x + (s16)(rightStickY * pitchSpeed);
-    }
-    if (nextPitch > 0x3500) {
-        nextPitch = 0x3500;
-    } else if (nextPitch < -0x3500) {
-        nextPitch = -0x3500;
-    }
-    this->actor.focus.rot.x = (s16)nextPitch;
+    this->actor.shape.rot.y = this->actor.focus.rot.y;
+    this->actor.world.rot.y = this->actor.focus.rot.y;
+    this->parallelYaw       = this->actor.focus.rot.y;
 }
-    
+
 extern bool func_800B7128(Player* player);
 extern bool func_8082EF20(Player* this);
 extern s32 func_8083E514(Player* this, f32* arg2, s16* arg3, PlayState* play);
 
 // State captured on entry to func_8083E514, so vanilla's aiming changes can be undone on return
 static Player* sAimPlayer;
+static PlayState* sAimPlay;
 static f32* sAimSpeed;
 static s16* sAimYaw;
 static f32 sSavedSpeed;
@@ -150,6 +107,7 @@ RECOMP_HOOK("func_8083E514") void pre_func_8083E514(Player* this, f32* arg2, s16
     // Store relevant state for restoring in return hook
     if ((func_800B7128(this) || func_8082EF20(this)) && (this->focusActor == NULL)) {
         sAimPlayer = this;
+        sAimPlay = play;
         sAimSpeed = arg2;
         sAimYaw = arg3;
         sSavedSpeed = *arg2;
@@ -171,24 +129,19 @@ RECOMP_HOOK_RETURN("func_8083E514") void post_func_8083E514(void) {
     this->actor.focus.rot.x = sSavedPitch;
     this->unk_AA6_rotFlags = sSavedRotFlags;
 
-    if (recomp_get_analog_cam_enabled()) {
-        // --- DUAL-STICK MODE: Right stick aims, left stick moves ---
-        right_stick_aim(this);
+    // With analog cam, the right stick aims, so the left stick can move in the modes enabled in settings
+    bool canMove = recomp_get_analog_cam_enabled() && (
+        should_allow_bow_move(this) ||
+        should_allow_hookshot_move(this) ||
+        should_allow_deku_move(this) ||
+        should_allow_zora_move(this)
+    );
 
-        // Disable left stick movement for any modes that are disabled in settings
-        if (!(
-            should_allow_bow_move(this) ||
-            should_allow_hookshot_move(this) ||
-            should_allow_deku_move(this) ||
-            should_allow_zora_move(this)
-        )) {
-            left_stick_aim(this, sAimSpeed, sAimYaw);
-        }
+    aim_and_turn(this, sAimPlay, canMove);
 
-        // Otherwise, leave speed and yaw intact so the left stick moves freely
-    } else {
-        // --- SINGLE-STICK FALLBACK: Use left stick to aim, no movement ---
-        left_stick_aim(this, sAimSpeed, sAimYaw);
+    if (!canMove) {
+        *sAimSpeed = 0.0f;
+        *sAimYaw = this->actor.shape.rot.y;
     }
 
     // We only pivot head for deku link since he aims with his face, not his arm
@@ -264,8 +217,6 @@ extern PlayerItemAction Player_ItemToItemAction(Player* this, ItemId item);
 extern bool func_8082EF20(Player* this);
 extern s32 Player_ActionHandler_Talk(Player* this, PlayState* play);
 extern void func_80839ED0(Player* this, PlayState* play);
-extern s32 func_80847190(PlayState* play, Player* this, s32 arg2);
-
 extern s32 func_8083A4A4(Player* this, f32* speedTarget, s16* yawTarget, f32 decelerationRate);
 extern void func_8083CB58(Player* this, f32 arg1, s16 arg2);
 
