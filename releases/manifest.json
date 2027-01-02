@@ -1,0 +1,7 @@
+{
+    "name": "Third_Person_Aim",
+    "version_number": "1.0.0",
+    "website_url": "https://github.com/Bordraw/MMThirdPersonAim",
+    "description": "Adds third person aim support and twin stick controls to Majora's Mask Recomp.",
+    "dependencies": []
+}
