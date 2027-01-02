@@ -50,7 +50,7 @@ bool Player_IsFirstPersonHookshot(Player* this, PlayState* play) {
         Player_IsFirstPerson(this);
 }
 
-bool ShouldAllowRFiring(Player* this, PlayState* play) {
+bool should_allow_r_firing(Player* this, PlayState* play) {
     RFiringBehavior bow_r = recomp_get_config_u32("fire-bow-with-r");
     RFiringBehavior hookshot_r = recomp_get_config_u32("fire-hookshot-with-r");
     return (
@@ -59,7 +59,7 @@ bool ShouldAllowRFiring(Player* this, PlayState* play) {
     );
 }
 
-bool ShouldDrawBowOnEpona(Player* this) {
+bool should_draw_bow_on_epona(Player* this) {
     return (this->stateFlags1 & PLAYER_STATE1_800000) && (recomp_get_config_u32("fire-bow-with-r") == ON);
 }
 
@@ -68,10 +68,10 @@ RECOMP_HOOK("Player_UpdateCommon") void pre_Player_UpdateCommon(Player* this, Pl
     if (this->actor.id != ACTOR_PLAYER) return;
 
     // We want to draw the bow with R if we are riding Epona
-    bool draw_on_epona = ShouldDrawBowOnEpona(this);
+    bool draw_on_epona = should_draw_bow_on_epona(this);
 
     // Checking if we need to do anything.
-    if (draw_on_epona || ShouldAllowRFiring(this, play)) {
+    if (draw_on_epona || should_allow_r_firing(this, play)) {
         // Spoof the C Input:
         EquipSlot spoof_button = EQUIP_SLOT_NONE;
         for (EquipSlot i = EQUIP_SLOT_B; i <= EQUIP_SLOT_C_RIGHT; i++) {

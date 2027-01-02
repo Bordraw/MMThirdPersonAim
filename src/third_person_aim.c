@@ -188,7 +188,7 @@ extern void func_8083F27C(PlayState* play, Player* this);
 extern void func_8083F57C(Player* this, PlayState* play);
 
 // Queues the leg animation that matches the movement direction relative to where Link faces
-static void LoadAimMoveAnim(Player* this, PlayState* play) {
+static void load_aim_move_anim(Player* this, PlayState* play) {
     s16 moveAngle = this->yaw - this->actor.shape.rot.y;
     s32 absAngle = ABS_ALT(moveAngle);
 
@@ -234,7 +234,7 @@ RECOMP_PATCH void Player_Action_43(Player* this, PlayState* play) {
     if (this->unk_AA5 == PLAYER_UNKAA5_3) {
         
         // Animation tasks run in queue order: the walk must be queued before the upper body overlay
-        LoadAimMoveAnim(this, play);
+        load_aim_move_anim(this, play);
 
         if (func_800B7118(this) || Player_IsUsingZoraBoomerang(this)) {
             Player_UpdateUpperBody(this, play);
